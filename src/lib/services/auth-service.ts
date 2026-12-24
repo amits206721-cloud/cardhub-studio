@@ -34,6 +34,12 @@ export function toWorkspaceDTO(ws: Workspace & { members?: unknown[] }): Workspa
     brand_kit: parseBrandKit(ws.brandKitJson),
     member_count: Array.isArray(ws.members) ? ws.members.length : 1,
     created_at: ws.createdAt ? ws.createdAt.toISOString() : null,
+    billing_cycle:
+      ws.billingCycle === "monthly" || ws.billingCycle === "annual" ? ws.billingCycle : null,
+    subscription_status: ws.subscriptionStatus || "free",
+    current_period_end: ws.currentPeriodEnd ? ws.currentPeriodEnd.toISOString() : null,
+    cancel_at_period_end: Boolean(ws.cancelAtPeriodEnd),
+    has_stripe_customer: Boolean(ws.stripeCustomerId),
   };
 }
 

@@ -92,8 +92,16 @@ export const brandKitSchema = z.object({
 
 export const patchWorkspaceSchema = z.object({
   name: z.string().trim().min(1, "Workspace name cannot be empty.").max(120).optional(),
-  plan_tier: z.enum(["free", "pro", "team"]).optional(),
   brand_kit: brandKitSchema.optional(),
+});
+
+export const createCheckoutSchema = z.object({
+  plan_tier: z.enum(["pro", "team"]),
+  billing_cycle: z.enum(["monthly", "annual"]).default("monthly"),
+});
+
+export const syncCheckoutSchema = z.object({
+  session_id: z.string().trim().min(1, "Missing checkout session ID.").max(255),
 });
 
 export const inviteMemberSchema = z.object({

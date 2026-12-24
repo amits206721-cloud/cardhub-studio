@@ -23,7 +23,8 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const parsed = createWorkspaceSchema.parse(body);
-    const ws = await createWorkspace(ctx.user, parsed.name, parsed.plan_tier);
+    // New workspaces always start on Starter; upgrades happen through Stripe Checkout webhooks.
+    const ws = await createWorkspace(ctx.user, parsed.name, "free");
     return NextResponse.json(
       { status: "success", workspace: toWorkspaceDTO(ws) },
       { status: 201 }

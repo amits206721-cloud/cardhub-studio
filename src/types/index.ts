@@ -10,10 +10,15 @@ export interface BrandKit {
   body_font: string;
 }
 
+export type BillingCycle = "monthly" | "annual";
+export type BillingMode = "test" | "live" | "unconfigured";
+
 export interface PlanTier {
   name: string;
   price: string;
   annualPrice: string;
+  monthlyCents: number;
+  annualTotalCents: number;
   description: string;
   max_projects: number;
   max_templates: number;
@@ -21,6 +26,17 @@ export interface PlanTier {
   max_storage_mb: number;
   allow_brand_kit: boolean;
   allow_public_share: boolean;
+}
+
+export interface BillingSummaryDTO {
+  configured: boolean;
+  mode: BillingMode;
+  plan_tier: PlanTierKey;
+  billing_cycle: BillingCycle | null;
+  subscription_status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  has_customer: boolean;
 }
 
 export type PlanTierKey = "free" | "pro" | "team";
@@ -46,6 +62,11 @@ export interface WorkspaceDTO {
   brand_kit: BrandKit;
   member_count: number;
   created_at: string | null;
+  billing_cycle?: BillingCycle | null;
+  subscription_status?: string;
+  current_period_end?: string | null;
+  cancel_at_period_end?: boolean;
+  has_stripe_customer?: boolean;
   role?: MemberRole;
   is_active?: boolean;
 }

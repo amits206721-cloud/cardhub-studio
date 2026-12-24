@@ -41,16 +41,15 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const parsed = patchWorkspaceSchema.parse(body);
 
-    if ((parsed.name !== undefined || parsed.plan_tier !== undefined) && ctx.role !== "owner") {
+    if (parsed.name !== undefined && ctx.role !== "owner") {
       return NextResponse.json(
-        { status: "error", message: "Only workspace owners can change plan or workspace name." },
+        { status: "error", message: "Only workspace owners can rename a workspace." },
         { status: 403 }
       );
     }
 
     const updated = await updateWorkspace(ctx.workspace, {
       name: parsed.name,
-      planTier: parsed.plan_tier,
       brandKit: parsed.brand_kit,
     });
     const usage = await getWorkspaceUsage(updated);
