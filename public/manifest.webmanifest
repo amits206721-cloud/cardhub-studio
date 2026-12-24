@@ -1,0 +1,63 @@
+{
+  "id": "/dashboard",
+  "name": "CardHub Studio",
+  "short_name": "CardHub",
+  "description": "Design, brand, inspect in 3D, and share memorable invitations and cards.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FAF7F2",
+  "theme_color": "#B45309",
+  "categories": ["design", "productivity", "graphics"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Invitation",
+      "short_name": "New Card",
+      "description": "Open a blank 500x700 canvas in CardHub Studio",
+      "url": "/editor",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Template Marketplace",
+      "short_name": "Templates",
+      "description": "Browse curated & custom card templates",
+      "url": "/templates",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Brand Kit",
+      "short_name": "Brand Kit",
+      "description": "Customize workspace colors & typography",
+      "url": "/brand-kit",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

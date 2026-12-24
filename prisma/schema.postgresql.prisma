@@ -1,0 +1,121 @@
+// Production PostgreSQL schema for Serverless Scale (Vercel + Neon / Supabase / Prisma Postgres)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                Int               @id @default(autoincrement())
+  email             String            @unique
+  fullName          String            @map("full_name")
+  passwordHash      String            @map("password_hash")
+  avatarColor       String            @default("#B45309") @map("avatar_color")
+  isDemo            Boolean           @default(false) @map("is_demo")
+  activeWorkspaceId Int?              @map("active_workspace_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  memberships WorkspaceMember[]
+  designs     Design[]
+  sessions    Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Workspace {
+  id           Int               @id @default(autoincrement())
+  name         String
+  slug         String            @unique
+  ownerId      Int               @map("owner_id")
+  planTier     String            @default("free") @map("plan_tier")
+  brandKitJson String            @map("brand_kit_json") @db.Text
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  members   WorkspaceMember[]
+  designs   Design[]
+  templates Template[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int      @map("workspace_id")
+  userId      Int      @map("user_id")
+  role        String   @default("owner")
+  joinedAt    DateTime @default(now()) @map("joined_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model Design {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int      @map("workspace_id")
+  ownerId     Int?     @map("owner_id")
+  title       String   @default("Untitled Design")
+  description String   @default("") @db.Text
+  category    String   @default("General")
+  width       Int      @default(500)
+  height      Int      @default(700)
+  thumbnail   String?  @db.Text
+  canvasData  String   @map("canvas_data") @db.Text
+  isFavorite  Boolean  @default(false) @map("is_favorite")
+  shareToken  String?  @unique @map("share_token")
+  isPublic    Boolean  @default(false) @map("is_public")
+  allowRemix  Boolean  @default(true) @map("allow_remix")
+  viewCount   Int      @default(0) @map("view_count")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([shareToken])
+  @@map("designs")
+}
+
+model Template {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int?     @map("workspace_id")
+  createdById Int?     @map("created_by_id")
+  name        String
+  category    String   @default("General")
+  description String   @default("") @db.Text
+  width       Int      @default(500)
+  height      Int      @default(700)
+  thumbnail   String?  @db.Text
+  canvasData  String   @map("canvas_data") @db.Text
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  isPublic    Boolean  @default(true) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("templates")
+}

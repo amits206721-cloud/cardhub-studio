@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.git
+.env
+.env.local
+.env.*.local
+prisma/*.db
+prisma/*.db-journal
+prisma/supabase-init.sql
+prisma/supabase-seed.sql
+tsconfig.tsbuildinfo
+*.log
+.DS_Store
