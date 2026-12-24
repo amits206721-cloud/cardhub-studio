@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   description:
     "Design bespoke invitations, VIP passes, and announcements with synced Brand Kits, live 3D inspection, and instant hosted share links. Free for public launch.",
   manifest: "/manifest.webmanifest",
+  verification: {
+    google: "BCIG7PqEhRH3-0VhU45SYGhA4ULS88Kvr4kmBQTBnPc",
+  },
   openGraph: {
     title: "CardHub Studio v1.0 — Free 3D Card & Invitation Atelier",
     description:
