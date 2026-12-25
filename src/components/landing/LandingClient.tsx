@@ -51,9 +51,9 @@ const SITE_CHAPTERS = [
     num: "03",
     href: "/showcase",
     title: "Template Gallery",
-    desc: "Browse all 12 heirloom layouts with category filters, search, and 3D flip previews.",
+    desc: "Browse curated Canva-style card layouts across 5:7, 7:4 business, 1:1 square, and 9:16 story formats.",
     icon: SwatchBook,
-    meta: "12 Curated Layouts",
+    meta: "18+ Curated Layouts",
   },
   {
     num: "04",
@@ -69,7 +69,7 @@ const PROCESS_STEPS = [
   {
     num: "01",
     title: "Pick a format or heirloom template",
-    body: "Start from a 5:7 invitation, 1:1 square post, wide VIP pass, 9:16 story, or any of 12 curated templates.",
+    body: "Start from a 5:7 invitation, 1:1 square post, wide VIP pass, 9:16 story, or any of our curated Canva-style templates.",
     icon: SwatchBook,
   },
   {
@@ -91,6 +91,7 @@ const OCCASION_FILTERS = [
   { id: "birthday", label: "Birthdays" },
   { id: "business", label: "Business" },
   { id: "events", label: "Galas" },
+  { id: "thank you", label: "Thank You" },
 ];
 
 export function LandingClient({
@@ -201,7 +202,7 @@ export function LandingClient({
           <div className="grid grid-cols-2 gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-4">
             {[
               { value: "3D Flip", label: "Interactive preview" },
-              { value: "12+", label: "Heirloom templates" },
+              { value: `${templates.length}+`, label: "Curated templates" },
               { value: "2× PDF", label: "PNG, SVG & Print" },
               { value: "1-Click", label: "Share & remix link" },
             ].map((stat) => (
@@ -231,7 +232,15 @@ export function LandingClient({
               finish={finish}
               pose={pose}
               className="h-[380px] w-full sm:h-[400px]"
-              cardClassName="w-[248px] sm:w-[264px] aspect-[5/7]"
+              aspectStyle={{
+                width:
+                  activeTemplate && activeTemplate.width > activeTemplate.height
+                    ? "min(82vw, 350px)"
+                    : "256px",
+                aspectRatio: activeTemplate
+                  ? `${activeTemplate.width} / ${activeTemplate.height}`
+                  : "5 / 7",
+              }}
               front={
                 <div className="relative h-full w-full bg-[#fbf5f0]">
                   {activeTemplate?.thumbnail && (
@@ -425,13 +434,13 @@ export function LandingClient({
               href={openTemplateHref(tpl.id)}
               className="glass-panel group overflow-hidden rounded-2xl transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:shadow-md"
             >
-              <div className="aspect-[5/7] overflow-hidden bg-[var(--surface-muted)]">
+              <div className="flex aspect-[5/6] items-center justify-center overflow-hidden bg-[var(--surface-muted)] p-3.5">
                 {tpl.thumbnail && (
                   <img
                     src={tpl.thumbnail}
                     alt={tpl.name}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="max-h-full max-w-full rounded-lg object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 )}
               </div>

@@ -23,6 +23,7 @@ export function TemplatesClient({
   const [templates, setTemplates] = useState<TemplateDTO[]>(initialTemplates);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [format, setFormat] = useState<"all" | "portrait" | "landscape" | "square" | "story">("all");
   const [scope, setScope] = useState<"all" | "system" | "workspace">("all");
   const [preview, setPreview] = useState<TemplateDTO | null>(null);
   const [previewFlipped, setPreviewFlipped] = useState(false);
@@ -34,6 +35,10 @@ export function TemplatesClient({
       if (scope === "system" && t.workspace_id !== null) return false;
       if (scope === "workspace" && t.workspace_id === null) return false;
       if (category !== "all" && t.category.toLowerCase() !== category.toLowerCase()) return false;
+      if (format === "landscape" && !(t.width > t.height)) return false;
+      if (format === "square" && t.width !== t.height) return false;
+      if (format === "story" && !(t.height > t.width * 1.5)) return false;
+      if (format === "portrait" && !(t.height > t.width && t.height <= t.width * 1.5)) return false;
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -41,7 +46,7 @@ export function TemplatesClient({
         t.description.toLowerCase().includes(q)
       );
     });
-  }, [templates, search, category, scope]);
+  }, [templates, search, category, format, scope]);
 
   async function handleDelete(tpl: TemplateDTO) {
     const res = await fetch(`/api/templates/${tpl.id}`, { method: "DELETE" });
@@ -78,57 +83,85 @@ export function TemplatesClient({
         </Link>
       </section>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          {["all", ...categories].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat.toLowerCase())}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition",
-                category === cat.toLowerCase()
-                  ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                  : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
-              )}
-            >
-              {cat === "all" ? "All templates" : cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:w-52 sm:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search templates..."
-              className="atelier-input py-1.5 pl-8 text-xs"
-            />
-          </div>
-          <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-0.5">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "system", label: "Curated" },
-                { id: "workspace", label: "Custom" },
-              ] as const
-            ).map((opt) => (
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-1.5">
+            {["all", ...categories].map((cat) => (
               <button
-                key={opt.id}
+                key={cat}
                 type="button"
-                onClick={() => setScope(opt.id)}
+                onClick={() => setCategory(cat.toLowerCase())}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-                  scope === opt.id ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--muted)]"
+                  "rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition",
+                  category === cat.toLowerCase()
+                    ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                    : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                 )}
               >
-                {opt.label}
+                {cat === "all" ? "All templates" : cat}
               </button>
             ))}
           </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:w-52 sm:flex-none">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search templates..."
+                className="atelier-input py-1.5 pl-8 text-xs"
+              />
+            </div>
+            <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-0.5">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "system", label: "Curated" },
+                  { id: "workspace", label: "Custom" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setScope(opt.id)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
+                    scope === opt.id ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--muted)]"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: "all", label: "All Formats" },
+              { id: "portrait", label: "5:7 Invitation" },
+              { id: "landscape", label: "7:4 Business & VIP" },
+              { id: "square", label: "1:1 Square Card" },
+              { id: "story", label: "9:16 Story" },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFormat(f.id)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-[11px] font-semibold transition",
+                format === f.id
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--muted)] hover:text-[var(--text)]"
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -146,12 +179,12 @@ export function TemplatesClient({
           {filtered.map((tpl) => (
             <div key={tpl.id}>
               <TiltCard maxTilt={5} className="glass-panel group overflow-hidden rounded-2xl">
-                <div className="relative aspect-[5/7] overflow-hidden bg-[var(--bg-alt)]">
+                <div className="relative flex aspect-[5/6] items-center justify-center overflow-hidden bg-[var(--bg-alt)] p-3.5">
                   {tpl.thumbnail && (
                     <img
                       src={tpl.thumbnail}
                       alt={tpl.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="max-h-full max-w-full rounded-lg object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.03]"
                       loading="lazy"
                     />
                   )}
@@ -229,7 +262,10 @@ export function TemplatesClient({
               finish={previewFinish}
               pose="stand"
               className="h-[360px] w-full rounded-2xl bg-[var(--bg-alt)]/70"
-              cardClassName="w-[220px] aspect-[5/7]"
+              aspectStyle={{
+                width: preview.width >= preview.height ? "min(80vw, 380px)" : "220px",
+                aspectRatio: `${preview.width} / ${preview.height}`,
+              }}
               front={
                 preview.thumbnail ? (
                   <img src={preview.thumbnail} alt={preview.name} className="h-full w-full object-cover" draggable={false} />

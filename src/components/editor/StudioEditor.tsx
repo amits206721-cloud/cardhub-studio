@@ -26,6 +26,7 @@ import {
   Image as ImageIcon,
   Italic,
   Layers,
+  LayoutGrid,
   Loader2,
   Minus,
   Palette,
@@ -58,11 +59,12 @@ import {
   VECTOR_ELEMENTS,
   type BorderFramePreset,
 } from "./editorPresets";
-import { CARD_CATEGORIES, FONT_OPTIONS } from "@/lib/config";
-import type { BrandKit, DesignDTO } from "@/types";
+import { CARD_CATEGORIES, CANVAS_PRESETS, CURATED_BRAND_PALETTES, FONT_OPTIONS } from "@/lib/config";
+import type { BrandKit, DesignDTO, TemplateDTO } from "@/types";
 import { cn, sanitizeFilename } from "@/lib/utils";
 
 type DrawerTab =
+  | "templates"
   | "text"
   | "background"
   | "elements"
@@ -119,12 +121,13 @@ function safeHex(value: unknown, fallback = "#1c1917"): string {
 }
 
 const DRAWER_TABS: Array<{ id: DrawerTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: "templates", label: "Templates", icon: LayoutGrid },
   { id: "text", label: "Text", icon: Type },
   { id: "background", label: "Canvas", icon: Palette },
   { id: "elements", label: "Shapes", icon: Shapes },
   { id: "images", label: "Images", icon: ImageIcon },
   { id: "borders", label: "Borders", icon: Frame },
-  { id: "brand", label: "Brand", icon: SwatchBook },
+  { id: "brand", label: "Styles", icon: SwatchBook },
   { id: "layers", label: "Layers", icon: Layers },
 ];
 
@@ -138,6 +141,7 @@ export function StudioEditor({
   canvasWidth,
   canvasHeight,
   initialCanvasData,
+  initialTemplates = [],
 }: {
   workspaceName: string;
   brandKit: BrandKit;
@@ -148,6 +152,7 @@ export function StudioEditor({
   canvasWidth: number;
   canvasHeight: number;
   initialCanvasData: Record<string, unknown> | null;
+  initialTemplates?: TemplateDTO[];
 }) {
   const { toast } = useToast();
 
@@ -163,6 +168,10 @@ export function StudioEditor({
   const [designId, setDesignId] = useState<number | null>(initialDesignId);
   const [title, setTitle] = useState(initialTitle);
   const [category, setCategory] = useState(initialCategory || "General");
+  const [docWidth, setDocWidth] = useState(canvasWidth);
+  const [docHeight, setDocHeight] = useState(canvasHeight);
+  const docWidthRef = useRef(canvasWidth);
+  const docHeightRef = useRef(canvasHeight);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty">("saved");
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -170,7 +179,12 @@ export function StudioEditor({
   const [snapGuides, setSnapGuides] = useState(true);
   const snapGuidesRef = useRef(true);
 
-  const [activeTab, setActiveTab] = useState<DrawerTab>("text");
+  const [activeTab, setActiveTab] = useState<DrawerTab>(
+    !initialDesignId && !initialCanvasData ? "templates" : "text"
+  );
+  const [tplSearch, setTplSearch] = useState("");
+  const [tplCat, setTplCat] = useState("all");
+  const [tplLoadingId, setTplLoadingId] = useState<number | null>(null);
   const [bgMode, setBgMode] = useState<"solid" | "gradient">("solid");
   const [bgColor, setBgColor] = useState("#FAF6F0");
   const [gradC1, setGradC1] = useState("#FAF6F0");
@@ -222,6 +236,18 @@ export function StudioEditor({
   useEffect(() => {
     snapGuidesRef.current = snapGuides;
   }, [snapGuides]);
+
+  useEffect(() => {
+    docWidthRef.current = docWidth;
+    docHeightRef.current = docHeight;
+  }, [docWidth, docHeight]);
+
+  const fitZoomForSize = useCallback((w: number, h: number) => {
+    const maxFitW = Math.max(320, window.innerWidth - 680);
+    const maxFitH = Math.max(400, window.innerHeight - 200);
+    const fit = Math.min(1, maxFitW / w, maxFitH / h);
+    setZoom(fit < 0.96 ? Math.max(0.35, Number(fit.toFixed(2))) : 1);
+  }, []);
 
   const serializeCanvas = useCallback((): Record<string, unknown> => {
     const c = canvasRef.current;
@@ -321,8 +347,8 @@ export function StudioEditor({
           design_id: opts.forceId !== undefined ? opts.forceId : designId,
           title: title.trim() || "Untitled Invitation",
           category: category || "General",
-          width: canvasWidth,
-          height: canvasHeight,
+          width: docWidth,
+          height: docHeight,
           thumbnail,
           canvas_data: serializeCanvas(),
         };
@@ -350,7 +376,7 @@ export function StudioEditor({
         return null;
       }
     },
-    [designId, title, category, canvasWidth, canvasHeight, serializeCanvas, toast]
+    [designId, title, category, docWidth, docHeight, serializeCanvas, toast]
   );
 
   const scheduleAutoSave = useCallback(() => {
@@ -449,8 +475,8 @@ export function StudioEditor({
         }
         const obj = e.target;
         const center = obj.getCenterPoint();
-        const midX = canvasWidth / 2;
-        const midY = canvasHeight / 2;
+        const midX = docWidthRef.current / 2;
+        const midY = docHeightRef.current / 2;
         vGuide = Math.abs(center.x - midX) < 7;
         hGuide = Math.abs(center.y - midY) < 7;
         if (vGuide) obj.setPositionByOrigin(new fabricLib.Point(midX, center.y), "center", "center");
@@ -460,20 +486,22 @@ export function StudioEditor({
       canvas.on("after:render", () => {
         if (!vGuide && !hGuide) return;
         const ctx = canvas.getContext();
+        const cw = docWidthRef.current;
+        const ch = docHeightRef.current;
         ctx.save();
         ctx.strokeStyle = "rgba(180, 83, 9, 0.65)";
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 5]);
         if (vGuide) {
           ctx.beginPath();
-          ctx.moveTo(canvasWidth / 2, 0);
-          ctx.lineTo(canvasWidth / 2, canvasHeight);
+          ctx.moveTo(cw / 2, 0);
+          ctx.lineTo(cw / 2, ch);
           ctx.stroke();
         }
         if (hGuide) {
           ctx.beginPath();
-          ctx.moveTo(0, canvasHeight / 2);
-          ctx.lineTo(canvasWidth, canvasHeight / 2);
+          ctx.moveTo(0, ch / 2);
+          ctx.lineTo(cw, ch / 2);
           ctx.stroke();
         }
         ctx.restore();
@@ -595,8 +623,8 @@ export function StudioEditor({
 
     const cfg = presets[kind];
     const obj = new fabricLib.IText(cfg.text, {
-      left: canvasWidth / 2,
-      top: canvasHeight / 2,
+      left: docWidth / 2,
+      top: docHeight / 2,
       originX: "center",
       originY: "center",
       textAlign: "center",
@@ -609,6 +637,239 @@ export function StudioEditor({
     recordHistory(true);
   }
 
+  function addFontPairing(kind: "editorial-duo" | "rsvp-pill" | "vip-badge" | "contact-block") {
+    const fabricLib = fabricRef.current;
+    const c = canvasRef.current;
+    if (!fabricLib || !c) return;
+    const cx = docWidth / 2;
+    const cy = docHeight / 2;
+
+    if (kind === "editorial-duo") {
+      const h = new fabricLib.IText("Save the Date", {
+        left: cx,
+        top: cy - 26,
+        originX: "center",
+        originY: "center",
+        fontFamily: "Playfair Display",
+        fontSize: 38,
+        fontWeight: "bold",
+        textAlign: "center",
+        fill: brandKit.ink_color || "#1c1917",
+      });
+      const sub = new fabricLib.IText("OCTOBER 18 · NAPA VALLEY", {
+        left: cx,
+        top: cy + 20,
+        originX: "center",
+        originY: "center",
+        fontFamily: "DM Sans",
+        fontSize: 12,
+        fontWeight: "bold",
+        charSpacing: 140,
+        textAlign: "center",
+        fill: brandKit.primary_color || "#b45309",
+      });
+      (h as FabricObject & { name?: string }).name = "Pairing Heading";
+      (sub as FabricObject & { name?: string }).name = "Pairing Subtitle";
+      c.add(h, sub);
+      c.setActiveObject(h);
+    } else if (kind === "rsvp-pill") {
+      const pill = new fabricLib.Rect({
+        left: cx - 95,
+        top: cy - 20,
+        width: 190,
+        height: 40,
+        rx: 20,
+        ry: 20,
+        fill: brandKit.primary_color || "#b45309",
+      });
+      const label = new fabricLib.IText("RSVP BY OCT 1", {
+        left: cx,
+        top: cy,
+        originX: "center",
+        originY: "center",
+        fontFamily: "Plus Jakarta Sans",
+        fontSize: 12,
+        fontWeight: "bold",
+        charSpacing: 110,
+        textAlign: "center",
+        fill: "#ffffff",
+      });
+      const grp = new fabricLib.Group([pill, label], {
+        left: cx,
+        top: cy,
+        originX: "center",
+        originY: "center",
+      });
+      (grp as FabricObject & { name?: string }).name = "RSVP Pill Button";
+      c.add(grp);
+      c.setActiveObject(grp);
+    } else if (kind === "vip-badge") {
+      const pill = new fabricLib.Rect({
+        left: cx - 80,
+        top: cy - 15,
+        width: 160,
+        height: 30,
+        rx: 15,
+        ry: 15,
+        fill: "#1c1917",
+      });
+      const label = new fabricLib.IText("VIP ALL ACCESS", {
+        left: cx,
+        top: cy,
+        originX: "center",
+        originY: "center",
+        fontFamily: "Plus Jakarta Sans",
+        fontSize: 10,
+        fontWeight: "bold",
+        charSpacing: 130,
+        textAlign: "center",
+        fill: "#f59e0b",
+      });
+      const grp = new fabricLib.Group([pill, label], {
+        left: cx,
+        top: cy,
+        originX: "center",
+        originY: "center",
+      });
+      (grp as FabricObject & { name?: string }).name = "VIP Access Badge";
+      c.add(grp);
+      c.setActiveObject(grp);
+    } else {
+      const contact = new fabricLib.IText("hello@cardhub.studio  ·  +1 (212) 555-0194\nNew York  ·  cardhub.studio", {
+        left: cx,
+        top: cy,
+        originX: "center",
+        originY: "center",
+        fontFamily: "DM Sans",
+        fontSize: 13,
+        lineHeight: 1.45,
+        textAlign: "center",
+        fill: brandKit.ink_color || "#1c1917",
+      });
+      (contact as FabricObject & { name?: string }).name = "Contact Block";
+      c.add(contact);
+      c.setActiveObject(contact);
+    }
+    c.renderAll();
+    recordHistory(true);
+  }
+
+  async function applyTemplateItem(tpl: TemplateDTO) {
+    const c = canvasRef.current;
+    if (!c) return;
+    setTplLoadingId(tpl.id);
+    try {
+      const res = await fetch(`/api/templates/${tpl.id}`);
+      const data = await res.json();
+      if (!res.ok || !data.template?.canvas_data) {
+        toast(data.message || "Could not load template", "error");
+        return;
+      }
+      const nextW = data.template.width || 500;
+      const nextH = data.template.height || 700;
+      c.setWidth(nextW);
+      c.setHeight(nextH);
+      docWidthRef.current = nextW;
+      docHeightRef.current = nextH;
+      setDocWidth(nextW);
+      setDocHeight(nextH);
+      fitZoomForSize(nextW, nextH);
+
+      isRestoringRef.current = true;
+      c.loadFromJSON(data.template.canvas_data, () => {
+        if (typeof c.backgroundColor === "string") {
+          setBgColor(safeHex(c.backgroundColor, "#FAF6F0"));
+        }
+        c.renderAll();
+        isRestoringRef.current = false;
+        if (!designId && (title === "Untitled Invitation" || title === "Untitled Project")) {
+          setTitle(tpl.name);
+        }
+        setCategory(tpl.category || "General");
+        recordHistory(true);
+        toast(`Applied "${tpl.name}" template!`);
+      });
+    } catch {
+      toast("Network error loading template", "error");
+    } finally {
+      setTplLoadingId(null);
+    }
+  }
+
+  function resizeCanvasFormat(nextW: number, nextH: number, label: string) {
+    const c = canvasRef.current;
+    if (!c) return;
+    const oldW = docWidthRef.current;
+    const oldH = docHeightRef.current;
+    if (oldW === nextW && oldH === nextH) return;
+
+    const sx = nextW / oldW;
+    const sy = nextH / oldH;
+    const uniformScale = Math.min(sx, sy);
+
+    c.getObjects().forEach((obj) => {
+      const center = obj.getCenterPoint();
+      obj.set({
+        left: (center.x / oldW) * nextW - ((obj.width || 0) * (obj.scaleX || 1) * (obj.originX === "center" ? 0 : 0.5)),
+        top: (center.y / oldH) * nextH - ((obj.height || 0) * (obj.scaleY || 1) * (obj.originY === "center" ? 0 : 0.5)),
+      });
+      if (obj.originX === "center") obj.set({ left: (center.x / oldW) * nextW });
+      if (obj.originY === "center") obj.set({ top: (center.y / oldH) * nextH });
+      if (obj.type === "rect" && (obj as FabricObject & { isCardFrame?: boolean }).isCardFrame) {
+        obj.set({
+          left: Math.round((obj.left || 20) * sx),
+          top: Math.round((obj.top || 20) * sy),
+          width: Math.round((obj.width || 400) * sx),
+          height: Math.round((obj.height || 600) * sy),
+        });
+      } else {
+        obj.set({
+          scaleX: (obj.scaleX || 1) * uniformScale,
+          scaleY: (obj.scaleY || 1) * uniformScale,
+        });
+      }
+      obj.setCoords();
+    });
+
+    c.setWidth(nextW);
+    c.setHeight(nextH);
+    docWidthRef.current = nextW;
+    docHeightRef.current = nextH;
+    setDocWidth(nextW);
+    setDocHeight(nextH);
+    fitZoomForSize(nextW, nextH);
+    c.renderAll();
+    recordHistory(true);
+    toast(`Resized card to ${label} (${nextW}×${nextH})`);
+  }
+
+  function applyPaletteToCard(palette: (typeof CURATED_BRAND_PALETTES)[number]) {
+    const c = canvasRef.current;
+    if (!c) return;
+    c.setBackgroundImage(null as unknown as string, () => {
+      c.setBackgroundColor(palette.bg, () => {
+        c.getObjects().forEach((obj) => {
+          if (obj.type === "i-text" || obj.type === "text" || obj.type === "textbox") {
+            const t = obj as import("fabric").fabric.IText;
+            const big = (t.fontSize || 16) >= 24;
+            t.set({
+              fill: big ? palette.ink : palette.primary,
+              fontFamily: big ? palette.heading : palette.body,
+            });
+          } else if (obj.type === "rect" && obj.stroke && (!obj.fill || obj.fill === "rgba(0,0,0,0)")) {
+            obj.set({ stroke: palette.primary });
+          } else if (obj.type === "line") {
+            obj.set({ stroke: palette.accent });
+          }
+        });
+        c.renderAll();
+        setBgColor(palette.bg);
+        recordHistory(true);
+        toast(`Applied "${palette.name}" palette!`);
+      });
+    });
+  }
+
   function addBasicShape(kind: "rect" | "circle" | "triangle" | "line") {
     const fabricLib = fabricRef.current;
     const c = canvasRef.current;
@@ -616,13 +877,13 @@ export function StudioEditor({
     let obj: FabricObject;
     const fill = brandKit.accent_color || "#0f766e";
     if (kind === "rect") {
-      obj = new fabricLib.Rect({ left: canvasWidth / 2, top: canvasHeight / 2, originX: "center", originY: "center", width: 120, height: 80, rx: 10, ry: 10, fill });
+      obj = new fabricLib.Rect({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", width: 120, height: 80, rx: 10, ry: 10, fill });
     } else if (kind === "circle") {
-      obj = new fabricLib.Circle({ left: canvasWidth / 2, top: canvasHeight / 2, originX: "center", originY: "center", radius: 52, fill });
+      obj = new fabricLib.Circle({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", radius: 52, fill });
     } else if (kind === "triangle") {
-      obj = new fabricLib.Triangle({ left: canvasWidth / 2, top: canvasHeight / 2, originX: "center", originY: "center", width: 100, height: 90, fill });
+      obj = new fabricLib.Triangle({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", width: 100, height: 90, fill });
     } else {
-      obj = new fabricLib.Line([0, 0, 180, 0], { left: canvasWidth / 2, top: canvasHeight / 2, originX: "center", originY: "center", stroke: brandKit.primary_color || "#b45309", strokeWidth: 2 });
+      obj = new fabricLib.Line([0, 0, 180, 0], { left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", stroke: brandKit.primary_color || "#b45309", strokeWidth: 2 });
     }
     (obj as FabricObject & { name?: string }).name = kind;
     c.add(obj);
@@ -636,8 +897,8 @@ export function StudioEditor({
     const c = canvasRef.current;
     if (!fabricLib || !c) return;
     const path = new fabricLib.Path(preset.svgPath, {
-      left: canvasWidth / 2,
-      top: canvasHeight / 2,
+      left: docWidth / 2,
+      top: docHeight / 2,
       originX: "center",
       originY: "center",
       fill: preset.fill,
@@ -674,11 +935,11 @@ export function StudioEditor({
             type: "radial",
             coords: {
               r1: 0,
-              r2: Math.max(canvasWidth, canvasHeight) * 0.65,
-              x1: canvasWidth / 2,
-              y1: canvasHeight / 2,
-              x2: canvasWidth / 2,
-              y2: canvasHeight / 2,
+              r2: Math.max(docWidth, docHeight) * 0.65,
+              x1: docWidth / 2,
+              y1: docHeight / 2,
+              x2: docWidth / 2,
+              y2: docHeight / 2,
             },
             colorStops: [
               { offset: 0, color: c1 },
@@ -688,10 +949,10 @@ export function StudioEditor({
         : new fabricLib.Gradient({
             type: "linear",
             coords: {
-              x1: canvasWidth / 2 - Math.cos(rad) * (canvasWidth / 2),
-              y1: canvasHeight / 2 - Math.sin(rad) * (canvasHeight / 2),
-              x2: canvasWidth / 2 + Math.cos(rad) * (canvasWidth / 2),
-              y2: canvasHeight / 2 + Math.sin(rad) * (canvasHeight / 2),
+              x1: docWidth / 2 - Math.cos(rad) * (docWidth / 2),
+              y1: docHeight / 2 - Math.sin(rad) * (docHeight / 2),
+              x2: docWidth / 2 + Math.cos(rad) * (docWidth / 2),
+              y2: docHeight / 2 + Math.sin(rad) * (docHeight / 2),
             },
             colorStops: [
               { offset: 0, color: c1 },
@@ -715,16 +976,16 @@ export function StudioEditor({
       if (!fabricLib || !c) return;
       fabricLib.Image.fromURL(dataUrl, (img) => {
         if (asBackground) {
-          const scale = Math.max(canvasWidth / (img.width || 1), canvasHeight / (img.height || 1));
-          img.set({ originX: "center", originY: "center", left: canvasWidth / 2, top: canvasHeight / 2, scaleX: scale, scaleY: scale });
+          const scale = Math.max(docWidth / (img.width || 1), docHeight / (img.height || 1));
+          img.set({ originX: "center", originY: "center", left: docWidth / 2, top: docHeight / 2, scaleX: scale, scaleY: scale });
           c.setBackgroundImage(img, () => {
             c.renderAll();
             recordHistory(true);
           });
         } else {
-          const maxDim = Math.min(canvasWidth, canvasHeight) * 0.65;
+          const maxDim = Math.min(docWidth, docHeight) * 0.65;
           const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-          img.set({ left: canvasWidth / 2, top: canvasHeight / 2, originX: "center", originY: "center", scaleX: scale, scaleY: scale });
+          img.set({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", scaleX: scale, scaleY: scale });
           (img as FabricObject & { name?: string }).name = file.name.slice(0, 20);
           c.add(img);
           c.setActiveObject(img);
@@ -791,8 +1052,8 @@ export function StudioEditor({
     const outer = new fabricLib.Rect({
       left: preset.inset,
       top: preset.inset,
-      width: canvasWidth - preset.inset * 2,
-      height: canvasHeight - preset.inset * 2,
+      width: docWidth - preset.inset * 2,
+      height: docHeight - preset.inset * 2,
       fill: "rgba(0,0,0,0)",
       stroke: frameColor,
       strokeWidth: preset.strokeWidth,
@@ -810,8 +1071,8 @@ export function StudioEditor({
       const inner = new fabricLib.Rect({
         left: preset.inset + 12,
         top: preset.inset + 12,
-        width: canvasWidth - (preset.inset + 12) * 2,
-        height: canvasHeight - (preset.inset + 12) * 2,
+        width: docWidth - (preset.inset + 12) * 2,
+        height: docHeight - (preset.inset + 12) * 2,
         fill: "rgba(0,0,0,0)",
         stroke: frameColor,
         strokeWidth: 1,
@@ -883,10 +1144,10 @@ export function StudioEditor({
     if (!c || !obj) return;
     const rect = obj.getBoundingRect(true);
     if (mode === "left") obj.set({ left: (obj.left || 0) - rect.left + 24 });
-    if (mode === "right") obj.set({ left: (obj.left || 0) + (canvasWidth - 24 - (rect.left + rect.width)) });
+    if (mode === "right") obj.set({ left: (obj.left || 0) + (docWidth - 24 - (rect.left + rect.width)) });
     if (mode === "centerX") obj.centerH();
     if (mode === "top") obj.set({ top: (obj.top || 0) - rect.top + 24 });
-    if (mode === "bottom") obj.set({ top: (obj.top || 0) + (canvasHeight - 24 - (rect.top + rect.height)) });
+    if (mode === "bottom") obj.set({ top: (obj.top || 0) + (docHeight - 24 - (rect.top + rect.height)) });
     if (mode === "centerY") obj.centerV();
     obj.setCoords();
     c.renderAll();
@@ -944,8 +1205,8 @@ export function StudioEditor({
       body: JSON.stringify({
         name: title.trim() || "Untitled Template",
         category: category || "Custom",
-        width: canvasWidth,
-        height: canvasHeight,
+        width: docWidth,
+        height: docHeight,
         thumbnail,
         canvas_data: serializeCanvas(),
       }),
@@ -980,12 +1241,12 @@ export function StudioEditor({
     if (fmt === "pdf") {
       const { jsPDF } = await import("jspdf");
       const doc = new jsPDF({
-        orientation: canvasWidth > canvasHeight ? "landscape" : "portrait",
+        orientation: docWidth > docHeight ? "landscape" : "portrait",
         unit: "px",
-        format: [canvasWidth, canvasHeight],
+        format: [docWidth, docHeight],
       });
       const url = c.toDataURL({ format: "png", quality: 1, multiplier: 2 });
-      doc.addImage(url, "PNG", 0, 0, canvasWidth, canvasHeight);
+      doc.addImage(url, "PNG", 0, 0, docWidth, docHeight);
       doc.save(`${base}.pdf`);
       toast("Exported print-ready PDF!");
       return;
@@ -1044,6 +1305,24 @@ export function StudioEditor({
     setShow3D(true);
   }
 
+  const filteredTemplates = useMemo(() => {
+    const q = tplSearch.trim().toLowerCase();
+    return initialTemplates.filter((t) => {
+      if (tplCat !== "all" && t.category.toLowerCase() !== tplCat) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q)
+      );
+    });
+  }, [initialTemplates, tplSearch, tplCat]);
+
+  const templateCategories = useMemo(
+    () => ["all", ...Array.from(new Set(initialTemplates.map((t) => t.category.toLowerCase()))).sort()],
+    [initialTemplates]
+  );
+
   const filteredVectors = useMemo(() => {
     const q = elSearch.trim().toLowerCase();
     return VECTOR_ELEMENTS.filter((el) => {
@@ -1055,6 +1334,77 @@ export function StudioEditor({
 
   const drawerContent = (
     <div className="space-y-4 p-4">
+      {activeTab === "templates" && (
+        <>
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-lg font-semibold">Templates</h2>
+            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+              {filteredTemplates.length}
+            </span>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+            <input
+              type="text"
+              value={tplSearch}
+              onChange={(e) => setTplSearch(e.target.value)}
+              placeholder="Search cards, invites, passes..."
+              className="atelier-input py-1.5 pl-8 text-xs"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {templateCategories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setTplCat(c)}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[10px] font-bold capitalize transition",
+                  tplCat === c ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface-muted)] text-[var(--muted)]"
+                )}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {filteredTemplates.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                disabled={tplLoadingId === tpl.id}
+                onClick={() => void applyTemplateItem(tpl)}
+                className="group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] text-left transition hover:-translate-y-0.5 hover:border-[var(--accent)]"
+              >
+                <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-[var(--bg-alt)] p-1.5">
+                  {tpl.thumbnail && (
+                    <img
+                      src={tpl.thumbnail}
+                      alt={tpl.name}
+                      loading="lazy"
+                      className="max-h-full max-w-full rounded-md object-contain shadow-xs transition group-hover:scale-[1.03]"
+                    />
+                  )}
+                  {tplLoadingId === tpl.id && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                      <Loader2 className="h-4 w-4 animate-spin text-white" />
+                    </span>
+                  )}
+                </div>
+                <div className="p-2">
+                  <span className="block truncate text-[11px] font-semibold text-[var(--text)]">
+                    {tpl.name}
+                  </span>
+                  <span className="block text-[9px] font-medium text-[var(--muted)]">
+                    {tpl.width}×{tpl.height} · {tpl.category}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       {activeTab === "text" && (
         <>
           <h2 className="font-editorial text-lg font-semibold">Typography</h2>
@@ -1078,12 +1428,68 @@ export function StudioEditor({
               </button>
             ))}
           </div>
+
+          <div className="space-y-2 border-t border-[var(--border)] pt-3">
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--muted)]">
+              Canva Font Pairings &amp; Badges
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: "editorial-duo", label: "Save the Date Duo", tag: "Serif + Caps" },
+                  { id: "rsvp-pill", label: "RSVP Pill", tag: "Button Block" },
+                  { id: "vip-badge", label: "VIP Pass Tag", tag: "Badge" },
+                  { id: "contact-block", label: "Contact Stack", tag: "Business Card" },
+                ] as const
+              ).map((pair) => (
+                <button
+                  key={pair.id}
+                  type="button"
+                  onClick={() => addFontPairing(pair.id)}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-2.5 text-left transition hover:border-[var(--accent)]"
+                >
+                  <span className="block text-[11px] font-semibold text-[var(--text)]">{pair.label}</span>
+                  <span className="text-[10px] text-[var(--muted)]">{pair.tag}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </>
       )}
 
       {activeTab === "background" && (
         <>
-          <h2 className="font-editorial text-lg font-semibold">Paper &amp; Background</h2>
+          <h2 className="font-editorial text-lg font-semibold">Canvas &amp; Format</h2>
+          <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-3">
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--muted)]">
+              Magic Resize Card Format
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {CANVAS_PRESETS.map((preset) => {
+                const active = docWidth === preset.width && docHeight === preset.height;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => resizeCanvasFormat(preset.width, preset.height, preset.label)}
+                    className={cn(
+                      "rounded-xl border p-2 text-left transition",
+                      active
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border)] hover:border-[var(--border-strong)]"
+                    )}
+                  >
+                    <span className="block truncate text-[11px] font-semibold text-[var(--text)]">
+                      {preset.label}
+                    </span>
+                    <span className="text-[10px] text-[var(--muted)]">
+                      {preset.width}×{preset.height}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="flex gap-1 rounded-xl bg-[var(--surface-muted)] p-1">
             {(["solid", "gradient"] as const).map((m) => (
               <button
@@ -1459,6 +1865,35 @@ export function StudioEditor({
               <Sparkles className="h-3.5 w-3.5" />
               Apply Brand Theme to Card
             </button>
+          </div>
+
+          <div className="space-y-2 border-t border-[var(--border)] pt-3">
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--muted)]">
+              One-Click Color Palettes
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {CURATED_BRAND_PALETTES.map((pal) => (
+                <button
+                  key={pal.name}
+                  type="button"
+                  onClick={() => applyPaletteToCard(pal)}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-2 text-left transition hover:border-[var(--accent)]"
+                >
+                  <div className="mb-1.5 flex gap-1">
+                    {[pal.bg, pal.primary, pal.secondary, pal.accent].map((sw) => (
+                      <span
+                        key={sw}
+                        className="h-3.5 flex-1 rounded-sm border border-black/10"
+                        style={{ backgroundColor: sw }}
+                      />
+                    ))}
+                  </div>
+                  <span className="block truncate text-[10px] font-semibold text-[var(--text)]">
+                    {pal.name}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -1869,9 +2304,14 @@ export function StudioEditor({
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
-          <span className="hidden rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--muted)] xl:inline-flex">
-            {canvasWidth}×{canvasHeight}
-          </span>
+          <button
+            type="button"
+            onClick={() => setActiveTab("background")}
+            title="Resize card format"
+            className="hidden rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text)] xl:inline-flex"
+          >
+            {docWidth}×{docHeight}
+          </button>
           <span
             className={cn(
               "hidden items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex",
@@ -2113,20 +2553,20 @@ export function StudioEditor({
             <div
               className="relative transition-transform duration-200"
               style={{
-                width: canvasWidth * zoom,
-                height: canvasHeight * zoom,
+                width: docWidth * zoom,
+                height: docHeight * zoom,
               }}
             >
               <div
                 style={{
                   transform: `scale(${zoom})`,
                   transformOrigin: "top left",
-                  width: canvasWidth,
-                  height: canvasHeight,
+                  width: docWidth,
+                  height: docHeight,
                 }}
                 className="overflow-hidden rounded-[6px] bg-white shadow-[0_28px_70px_-16px_rgba(38,24,10,0.28),0_4px_12px_rgba(38,24,10,0.08)] ring-1 ring-black/10"
               >
-                <canvas ref={canvasElRef} width={canvasWidth} height={canvasHeight} />
+                <canvas ref={canvasElRef} width={docWidth} height={docHeight} />
               </div>
               {!ready && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-md bg-[var(--surface)]/80 backdrop-blur-sm">
@@ -2278,8 +2718,8 @@ export function StudioEditor({
                 pose={pose3D}
                 className="h-[min(68vh,540px)] w-full"
                 aspectStyle={{
-                  width: canvasWidth >= canvasHeight ? "min(82vw, 520px)" : "min(72vw, 350px)",
-                  aspectRatio: `${canvasWidth} / ${canvasHeight}`,
+                  width: docWidth >= docHeight ? "min(82vw, 520px)" : "min(72vw, 350px)",
+                  aspectRatio: `${docWidth} / ${docHeight}`,
                 }}
                 front={
                   <img
@@ -2299,7 +2739,7 @@ export function StudioEditor({
                       <p className="text-xs text-stone-600">{workspaceName}</p>
                     </div>
                     <p className="font-editorial text-sm font-semibold text-[#b45309]">
-                      CardHub Atelier · {canvasWidth}×{canvasHeight}
+                      CardHub Atelier · {docWidth}×{docHeight}
                     </p>
                   </div>
                 }

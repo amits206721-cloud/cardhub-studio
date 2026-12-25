@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveWorkspace, parseBrandKit } from "@/lib/services/auth-service";
 import { getDesignForWorkspace, toDesignDTO } from "@/lib/services/project-service";
+import { listTemplates, toTemplateDTO } from "@/lib/services/template-service";
 import { safeJsonParse } from "@/lib/utils";
 import { StudioEditor } from "@/components/editor/StudioEditor";
 
@@ -24,7 +25,11 @@ export default async function EditorPage({
 
   const workspace = await getActiveWorkspace(user);
   const brandKit = parseBrandKit(workspace.brandKitJson);
-  const params = await searchParams;
+  const [params, templatesRaw] = await Promise.all([
+    searchParams,
+    listTemplates({ workspaceId: workspace.id }),
+  ]);
+  const initialTemplates = templatesRaw.map((t) => toTemplateDTO(t, false));
 
   let designId: number | null = null;
   let initialCanvas: Record<string, unknown> | null = null;
@@ -82,6 +87,7 @@ export default async function EditorPage({
       canvasWidth={width}
       canvasHeight={height}
       initialCanvasData={initialCanvas}
+      initialTemplates={initialTemplates}
     />
   );
 }

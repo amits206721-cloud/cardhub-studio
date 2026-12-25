@@ -46,6 +46,15 @@ const OCCASIONS = [
     body: "Compose dramatic midnight inks paired with soft champagne accents, then inspect the specular foil glare inside our tabletop and floating 3D preview stages.",
     highlights: ["Dark & Candlelit Palettes", "Interactive 3D Tabletop Pose", "Guest Remix & View Analytics"],
   },
+  {
+    id: "thankyou",
+    label: "Thank You",
+    category: "thank you",
+    accent: "#b45309",
+    title: "Gratitude cards, client notes & keepsake squares.",
+    body: "Send thoughtful 1:1 thank-you cards after weddings, studio milestones, or client launches with scalloped seals and archival cotton typography.",
+    highlights: ["1:1 Square Greeting Formats", "One-Click Brand Palette Shuffle", "Instant Shareable 3D Cards"],
+  },
 ];
 
 export function OccasionsClient({
@@ -82,7 +91,7 @@ export function OccasionsClient({
             href="/showcase"
             className="inline-flex items-center gap-1.5 rounded-2xl bg-[var(--text)] px-5 py-3 text-sm font-semibold text-[var(--bg)] shadow-sm hover:-translate-y-0.5"
           >
-            All 12 Templates
+            All {templates.length} Templates
             <ArrowRight className="h-4 w-4" />
           </Link>
         }
@@ -162,12 +171,12 @@ export function OccasionsClient({
                   )}
                 >
                   <a href={openTemplateHref(tpl.id)} className="block">
-                    <div className="aspect-[5/7] overflow-hidden bg-[var(--bg-alt)]">
+                    <div className="flex aspect-[5/6] items-center justify-center overflow-hidden bg-[var(--bg-alt)] p-3">
                       {tpl.thumbnail && (
                         <img
                           src={tpl.thumbnail}
                           alt={tpl.name}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                          className="max-h-full max-w-full rounded-lg object-contain shadow-sm transition duration-500 group-hover:scale-[1.03]"
                         />
                       )}
                     </div>

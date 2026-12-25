@@ -37,13 +37,15 @@ export function toTemplateDTO(tpl: Template, includeCanvas = false): TemplateDTO
 
 export async function seedStarterTemplates(): Promise<number> {
   let added = 0;
+  const existingList = await prisma.template.findMany({
+    where: { workspaceId: null },
+  });
   for (const tpl of STARTER_TEMPLATES) {
-    const existingList = await prisma.template.findMany({
-      where: { workspaceId: null },
-    });
     const existing = existingList.find(
       (item) => item.name.toLowerCase() === tpl.name.toLowerCase()
     );
+    const width = tpl.width || DEFAULT_TEMPLATE_WIDTH;
+    const height = tpl.height || DEFAULT_TEMPLATE_HEIGHT;
     const canvasData = JSON.stringify(makeTemplateCanvas(tpl));
     const thumbnail = makeTemplateThumbnail(tpl);
 
@@ -53,6 +55,8 @@ export async function seedStarterTemplates(): Promise<number> {
         data: {
           category: tpl.category,
           description: tpl.description,
+          width,
+          height,
           thumbnail,
           canvasData,
           isFeatured: true,
@@ -66,8 +70,8 @@ export async function seedStarterTemplates(): Promise<number> {
           name: tpl.name,
           category: tpl.category,
           description: tpl.description,
-          width: DEFAULT_TEMPLATE_WIDTH,
-          height: DEFAULT_TEMPLATE_HEIGHT,
+          width,
+          height,
           thumbnail,
           canvasData,
           isFeatured: true,

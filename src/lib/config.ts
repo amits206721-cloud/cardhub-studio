@@ -113,7 +113,7 @@ export const CANVAS_PRESETS: CanvasPresetFormat[] = [
   },
 ];
 
-export const CARD_CATEGORIES = ["General", "Wedding", "Birthday", "Business", "Events"] as const;
+export const CARD_CATEGORIES = ["General", "Wedding", "Birthday", "Business", "Events", "Thank You"] as const;
 
 export const CURATED_BRAND_PALETTES = [
   {

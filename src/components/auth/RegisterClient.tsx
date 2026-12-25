@@ -61,7 +61,7 @@ export function RegisterClient() {
     <AuthSplitLayout
       eyebrow="START FREE"
       heroTitle="Launch your studio in 30 seconds."
-      heroBody="Create an isolated workspace stocked with 12 heirloom templates, Brand Kit controls, and 3D share links."
+      heroBody="Create an isolated workspace stocked with 18+ curated templates, Brand Kit controls, and 3D share links."
     >
       <div className="space-y-1">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">

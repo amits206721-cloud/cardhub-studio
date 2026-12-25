@@ -159,7 +159,7 @@ export function LoginClient() {
       >
         <div>
           <p className="text-xs font-bold text-[var(--text)]">Launch Demo Studio Workspace</p>
-          <p className="text-[11px] text-[var(--muted)]">No account needed · 12 templates ready</p>
+          <p className="text-[11px] text-[var(--muted)]">No account needed · 18+ curated templates ready</p>
         </div>
         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white">
           <Play className="h-3.5 w-3.5 fill-current" />

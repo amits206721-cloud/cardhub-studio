@@ -60,7 +60,7 @@ describe("CardHub TypeScript Services Integration", () => {
     const demo = await prisma.user.findUnique({ where: { email: "demo@cardhub.studio" } });
     assert.ok(demo, "Migrated demo user should exist");
     const templates = await listTemplates({ workspaceId: null });
-    assert.ok(templates.length >= 12, `Expected >= 12 starter templates, got ${templates.length}`);
+    assert.ok(templates.length >= 18, `Expected >= 18 starter templates, got ${templates.length}`);
   });
 
   it("supports registration, auth, tenant isolation, CRUD, share & remix", async () => {
