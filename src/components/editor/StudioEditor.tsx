@@ -185,6 +185,8 @@ export function StudioEditor({
   const [tplSearch, setTplSearch] = useState("");
   const [tplCat, setTplCat] = useState("all");
   const [tplLoadingId, setTplLoadingId] = useState<number | null>(null);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
   const [bgMode, setBgMode] = useState<"solid" | "gradient">("solid");
   const [bgColor, setBgColor] = useState("#FAF6F0");
   const [gradC1, setGradC1] = useState("#FAF6F0");
@@ -870,6 +872,153 @@ export function StudioEditor({
     });
   }
 
+  async function generateAiCard() {
+    const prompt = aiPrompt.trim();
+    if (prompt.length < 2) {
+      toast("Enter a short prompt for your card first", "info");
+      return;
+    }
+    const c = canvasRef.current;
+    const fabricLib = fabricRef.current;
+    if (!c || !fabricLib) return;
+
+    setAiGenerating(true);
+    try {
+      const res = await fetch("/api/ai/card-copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, category }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.card) {
+        toast(data.message || "AI generation failed", "error");
+        return;
+      }
+      const card = data.card as {
+        eyebrow?: string;
+        headline?: string;
+        subheading?: string;
+        details?: string;
+        footer?: string;
+        background?: string;
+        ink?: string;
+        accent?: string;
+      };
+      const bg = safeHex(card.background, "#faf6f0");
+      const ink = safeHex(card.ink, "#1c1917");
+      const accent = safeHex(card.accent, "#b45309");
+
+      c.setBackgroundImage(null as unknown as string, () => {
+        c.setBackgroundColor(bg, () => {
+          const objects = c.getObjects();
+          const textObjects = objects.filter(
+            (o) => o.type === "i-text" || o.type === "text" || o.type === "textbox"
+          ) as import("fabric").fabric.IText[];
+
+          if (textObjects.length >= 3) {
+            const slots = [
+              { match: /eyebrow|role/i, text: card.eyebrow, color: accent },
+              { match: /headline|title|name/i, text: card.headline, color: ink },
+              { match: /subhead|company|subtitle/i, text: card.subheading, color: ink },
+              { match: /detail|contact|credential/i, text: card.details, color: accent },
+              { match: /footer|venue|location|note/i, text: card.footer, color: ink },
+            ];
+            const used = new Set<number>();
+            for (const slot of slots) {
+              if (!slot.text) continue;
+              const idx = textObjects.findIndex(
+                (t, i) => !used.has(i) && slot.match.test(((t as FabricObject & { name?: string }).name || ""))
+              );
+              if (idx !== -1) {
+                used.add(idx);
+                textObjects[idx].set({ text: slot.text, fill: slot.color });
+              }
+            }
+          } else {
+            const cx = docWidth / 2;
+            const cy = docHeight / 2;
+            c.clear();
+            c.setBackgroundColor(bg, () => {});
+            const frame = new fabricLib.Rect({
+              left: 24,
+              top: 24,
+              width: docWidth - 48,
+              height: docHeight - 48,
+              fill: "rgba(0,0,0,0)",
+              stroke: accent,
+              strokeWidth: 2,
+              rx: 6,
+              ry: 6,
+            });
+            const eyebrow = new fabricLib.IText(card.eyebrow || "INVITATION", {
+              left: cx,
+              top: cy - 110,
+              originX: "center",
+              fontFamily: "DM Sans",
+              fontSize: 11,
+              charSpacing: 150,
+              textAlign: "center",
+              fill: accent,
+            });
+            const headline = new fabricLib.IText(card.headline || "CardHub Studio", {
+              left: cx,
+              top: cy - 54,
+              originX: "center",
+              fontFamily: "Playfair Display",
+              fontSize: 38,
+              fontWeight: "bold",
+              textAlign: "center",
+              fill: ink,
+            });
+            const subheading = new fabricLib.IText(card.subheading || "", {
+              left: cx,
+              top: cy + 16,
+              originX: "center",
+              fontFamily: "Playfair Display",
+              fontSize: 16,
+              fontStyle: "italic",
+              textAlign: "center",
+              fill: ink,
+            });
+            const details = new fabricLib.IText(card.details || "", {
+              left: cx,
+              top: cy + 82,
+              originX: "center",
+              fontFamily: "Plus Jakarta Sans",
+              fontSize: 12,
+              fontWeight: "bold",
+              charSpacing: 80,
+              textAlign: "center",
+              fill: accent,
+            });
+            const footer = new fabricLib.IText(card.footer || "", {
+              left: cx,
+              top: cy + 132,
+              originX: "center",
+              fontFamily: "DM Sans",
+              fontSize: 10,
+              charSpacing: 90,
+              textAlign: "center",
+              fill: ink,
+            });
+            c.add(frame, eyebrow, headline, subheading, details, footer);
+          }
+
+          c.renderAll();
+          setBgColor(bg);
+          if (!designId && card.headline) setTitle(card.headline);
+          recordHistory(true);
+          confetti({ particleCount: 35, spread: 55, origin: { y: 0.6 } });
+          toast("Generated card with Cloudflare Workers AI!");
+        });
+      });
+    } catch {
+      toast("Network error calling Cloudflare AI", "error");
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
   function addBasicShape(kind: "rect" | "circle" | "triangle" | "line") {
     const fabricLib = fabricRef.current;
     const c = canvasRef.current;
@@ -1336,6 +1485,37 @@ export function StudioEditor({
     <div className="space-y-4 p-4">
       {activeTab === "templates" && (
         <>
+          <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/50 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Cloudflare AI Magic
+              </span>
+              <span className="rounded-full bg-[var(--surface-solid)] px-2 py-0.5 text-[9px] font-bold text-[var(--muted)]">
+                Free
+              </span>
+            </div>
+            <input
+              type="text"
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void generateAiCard();
+              }}
+              placeholder="e.g. Rooftop Diwali party, 7pm..."
+              className="atelier-input py-1.5 text-xs"
+            />
+            <button
+              type="button"
+              disabled={aiGenerating}
+              onClick={() => void generateAiCard()}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:opacity-60"
+            >
+              {aiGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {aiGenerating ? "Generating..." : "Generate Card Copy & Palette"}
+            </button>
+          </div>
+
           <div className="flex items-center justify-between">
             <h2 className="font-editorial text-lg font-semibold">Templates</h2>
             <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
