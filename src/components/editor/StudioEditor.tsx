@@ -1118,30 +1118,53 @@ export function StudioEditor({
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
+    reader.onload = async () => {
+      const rawDataUrl = String(reader.result);
       const fabricLib = fabricRef.current;
       const c = canvasRef.current;
       if (!fabricLib || !c) return;
-      fabricLib.Image.fromURL(dataUrl, (img) => {
-        if (asBackground) {
-          const scale = Math.max(docWidth / (img.width || 1), docHeight / (img.height || 1));
-          img.set({ originX: "center", originY: "center", left: docWidth / 2, top: docHeight / 2, scaleX: scale, scaleY: scale });
-          c.setBackgroundImage(img, () => {
+
+      let imageSrc = rawDataUrl;
+      try {
+        const res = await fetch("/api/assets/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, dataUrl: rawDataUrl }),
+        });
+        const uploaded = await res.json();
+        if (res.ok && uploaded?.url) {
+          imageSrc = uploaded.url;
+        }
+      } catch {
+        // Fallback to inline data URL if edge upload is unavailable
+      }
+
+      fabricLib.Image.fromURL(
+        imageSrc,
+        (img) => {
+          if (asBackground) {
+            const scale = Math.max(docWidth / (img.width || 1), docHeight / (img.height || 1));
+            img.set({ originX: "center", originY: "center", left: docWidth / 2, top: docHeight / 2, scaleX: scale, scaleY: scale });
+            c.setBackgroundImage(img, () => {
+              c.renderAll();
+              recordHistory(true);
+            });
+          } else {
+            const maxDim = Math.min(docWidth, docHeight) * 0.65;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            img.set({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", scaleX: scale, scaleY: scale });
+            (img as FabricObject & { name?: string }).name = file.name.slice(0, 20);
+            c.add(img);
+            c.setActiveObject(img);
             c.renderAll();
             recordHistory(true);
-          });
-        } else {
-          const maxDim = Math.min(docWidth, docHeight) * 0.65;
-          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-          img.set({ left: docWidth / 2, top: docHeight / 2, originX: "center", originY: "center", scaleX: scale, scaleY: scale });
-          (img as FabricObject & { name?: string }).name = file.name.slice(0, 20);
-          c.add(img);
-          c.setActiveObject(img);
-          c.renderAll();
-          recordHistory(true);
-        }
-      });
+          }
+          if (imageSrc !== rawDataUrl) {
+            toast("Uploaded image to Cloudflare KV Edge Storage!");
+          }
+        },
+        { crossOrigin: "anonymous" }
+      );
     };
     reader.readAsDataURL(file);
     e.target.value = "";
