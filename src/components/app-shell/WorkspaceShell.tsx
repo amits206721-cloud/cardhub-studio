@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PwaInstallButton } from "@/components/pwa/PwaInstallButton";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { CANVAS_PRESETS } from "@/lib/config";
@@ -55,11 +56,10 @@ const WORKSPACE_NAV = [
 ];
 
 const SITE_LINKS = [
-  { href: "/", label: "Home Flagship", icon: Home },
+  { href: "/", label: "Invitations Hub", icon: Home },
   { href: "/studio", label: "Studio Tour", icon: Sparkles },
-  { href: "/occasions", label: "Occasions", icon: Compass },
+  { href: "/occasions", label: "Categories", icon: Compass },
   { href: "/showcase", label: "Public Gallery", icon: SwatchBook },
-  { href: "/pricing", label: "Plans & FAQ", icon: CreditCard },
   { href: "/about", label: "The Atelier", icon: LayoutGrid },
 ];
 
@@ -452,24 +452,17 @@ export function WorkspaceShell({
                 })}
               </div>
 
-              {/* Bottom Quota & Profile */}
+              {/* Bottom Unlimited Studio & Profile */}
               <div className="mt-auto space-y-3 pt-2">
+                <PwaInstallButton variant="full" />
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
                   <div className="flex justify-between text-xs font-semibold text-[var(--text-secondary)]">
-                    <span>Design Quota</span>
-                    <span>
-                      {usage.projects} / {usage.max_projects}
-                    </span>
+                    <span>Free Unlimited Studio</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">Active</span>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-600 to-rose-600 transition-all duration-500"
-                      style={{ width: `${quotaPct}%` }}
-                    />
-                  </div>
-                  <div className="mt-1.5 flex justify-between text-[10px] text-[var(--muted)]">
+                  <div className="mt-1.5 flex justify-between text-[11px] text-[var(--muted)]">
+                    <span>{usage.projects} designs saved</span>
                     <span>{usage.storage_mb} MB used</span>
-                    <span>{usage.max_storage_mb} MB max</span>
                   </div>
                 </div>
 

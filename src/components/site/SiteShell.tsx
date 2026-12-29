@@ -14,15 +14,15 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PwaInstallButton } from "@/components/pwa/PwaInstallButton";
 import type { UserDTO } from "@/types";
 import { cn } from "@/lib/utils";
 
 const PUBLIC_NAV = [
-  { href: "/", label: "Home" },
-  { href: "/studio", label: "Studio" },
-  { href: "/occasions", label: "Occasions" },
+  { href: "/", label: "Invitations" },
   { href: "/showcase", label: "Templates" },
-  { href: "/pricing", label: "Plans" },
+  { href: "/occasions", label: "Categories" },
+  { href: "/studio", label: "Studio" },
   { href: "/about", label: "Atelier" },
 ];
 
@@ -77,8 +77,9 @@ export function SiteShell({
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle showLabel className="hidden sm:inline-flex" />
-            <ThemeToggle className="sm:hidden" />
+            <PwaInstallButton className="hidden sm:inline-flex" />
+            <ThemeToggle showLabel className="hidden md:inline-flex" />
+            <ThemeToggle className="md:hidden" />
 
             {currentUser ? (
               <>
@@ -261,11 +262,11 @@ export function SiteShell({
 
           <div className="space-y-2.5">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text)]">
-              Company &amp; Plans
+              Free &amp; Unlimited
             </p>
             <div className="flex flex-col gap-2">
-              <Link href="/pricing" className="hover:text-[var(--text)]">Workspace Plans</Link>
-              <Link href="/pricing#faq" className="hover:text-[var(--text)]">Frequently Asked</Link>
+              <Link href="/showcase" className="hover:text-[var(--text)]">All Invitations</Link>
+              <Link href="/occasions" className="hover:text-[var(--text)]">Browse Categories</Link>
               <Link href="/about" className="hover:text-[var(--text)]">The Atelier Story</Link>
               <Link href="/about#specs" className="hover:text-[var(--text)]">Design System Specs</Link>
             </div>

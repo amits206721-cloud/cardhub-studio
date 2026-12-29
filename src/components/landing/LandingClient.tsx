@@ -19,6 +19,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
+import { ShowcaseGalleryClient } from "@/components/site/ShowcaseGalleryClient";
 import { Card3DStage, type CardFinish, type CardPose } from "@/components/ui/Card3DStage";
 import type { TemplateDTO, UserDTO } from "@/types";
 import { cn } from "@/lib/utils";
@@ -57,11 +58,11 @@ const SITE_CHAPTERS = [
   },
   {
     num: "04",
-    href: "/pricing",
-    title: "Plans & Specs",
-    desc: "Transparent Starter, Pro Studio, and Agency Team tiers with full matrix & FAQ.",
+    href: "/showcase",
+    title: "All Invitations",
+    desc: "Browse every free invitation & card layout by occasion, format, style, and color.",
     icon: Layers,
-    meta: "Free to Start",
+    meta: "100% Free Forever",
   },
 ];
 
@@ -501,6 +502,24 @@ export function LandingClient({
             );
           })}
         </div>
+      </section>
+
+      {/* Embedded Greetings Island-Style Invitations Marketplace */}
+      <section className="mt-20 space-y-6">
+        <div className="flex flex-col justify-between gap-2 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+              Browse &amp; Customize · Zero Subscriptions
+            </p>
+            <h2 className="font-editorial mt-1 text-3xl font-semibold text-[var(--text)] sm:text-4xl">
+              Free Invitations &amp; Cards Marketplace
+            </h2>
+          </div>
+          <Link href="/showcase" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)] hover:underline">
+            Full catalog view <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <ShowcaseGalleryClient templates={templates} currentUser={currentUser} embedded />
       </section>
 
       {/* Editorial Craft Notes */}

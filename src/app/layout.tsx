@@ -65,7 +65,7 @@ export default function RootLayout({
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('cardhub-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('cardhub-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}}catch(e){}`,
           }}
         />
       </head>

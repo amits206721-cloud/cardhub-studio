@@ -404,22 +404,14 @@ export function DesignsClient({
           </span>
         </Link>
 
-        <Link href="/settings" className="glass-panel flex flex-col justify-center gap-1.5 rounded-2xl px-4 py-3.5 transition hover:border-[var(--border-strong)]">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-              <Crown className="h-3.5 w-3.5 text-amber-600" />
-              {usage.plan_name}
-            </span>
-            <span className="text-[11px] font-bold text-[var(--text)]">
-              {designs.length}/{usage.max_projects}
-            </span>
+        <Link href="/settings" className="glass-panel flex items-center justify-between rounded-2xl px-4 py-3.5 transition hover:border-[var(--border-strong)]">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Access</p>
+            <p className="font-editorial text-xl font-semibold text-[var(--text)]">Free Unlimited</p>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-600 to-rose-600"
-              style={{ width: `${quotaPct}%` }}
-            />
-          </div>
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
+            <Crown className="h-4.5 w-4.5" />
+          </span>
         </Link>
       </section>
 

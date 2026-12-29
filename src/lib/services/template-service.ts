@@ -126,14 +126,6 @@ export async function saveWorkspaceTemplate(params: {
   height?: number;
   description?: string;
 }): Promise<Template> {
-  const usage = await getWorkspaceUsage(params.workspace);
-  if (usage.templates >= usage.max_templates) {
-    throw new HttpError(
-      403,
-      `Custom template limit (${usage.max_templates}) reached for your ${usage.plan_name} plan.`
-    );
-  }
-
   return prisma.template.create({
     data: {
       workspaceId: params.workspace.id,

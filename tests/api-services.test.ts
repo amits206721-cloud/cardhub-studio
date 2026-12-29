@@ -100,12 +100,13 @@ describe("CardHub TypeScript Services Integration", () => {
     await deleteDesign(copy.id);
   });
 
-  it("enforces workspace member limits, plan upgrade, switching, and custom templates", async () => {
+  it("supports unlimited free workspace collaboration, switching, and custom templates", async () => {
     const owner = await makeTestUser("owner", "Main Agency");
     const collab = await makeTestUser("collab", "Collab Personal");
 
-    // Free plan limits to 1 member
-    await assert.rejects(() => addMemberByEmail(owner.ws, collab.email, "editor"));
+    // All workspaces are 100% free & unlimited (no member cap)
+    const added = await addMemberByEmail(owner.ws, collab.email, "editor");
+    assert.equal(added.role, "editor");
 
     // Upgrade to Pro and invite
     const upgraded = await updateWorkspace(owner.ws, {

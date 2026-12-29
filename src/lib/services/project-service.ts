@@ -147,14 +147,6 @@ export async function saveDesign(params: {
     });
   }
 
-  const usage = await getWorkspaceUsage(params.workspace);
-  if (usage.projects >= usage.max_projects) {
-    throw new HttpError(
-      403,
-      `Project limit (${usage.max_projects}) reached for your ${usage.plan_name} plan.`
-    );
-  }
-
   return prisma.design.create({
     data: {
       workspaceId: params.workspace.id,

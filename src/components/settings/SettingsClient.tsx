@@ -270,13 +270,13 @@ export function SettingsClient({
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[var(--accent)]">
-            Multi-Tenant SaaS · Stripe Billing
+            Free Unlimited Studio · Team Collaboration
           </p>
           <h1 className="font-editorial mt-1 text-3xl font-semibold text-[var(--text)] sm:text-4xl">
-            Workspace, Plan &amp; Team
+            Workspace &amp; Team
           </h1>
           <p className="mt-1.5 max-w-xl text-sm text-[var(--text-secondary)]">
-            Manage your Stripe subscription, seat quotas, collaborators, and JSON backups.
+            All invitation templates, HD downloads, AI tools, and team seats are 100% free and unlimited.
           </p>
         </div>
         <a
@@ -290,176 +290,41 @@ export function SettingsClient({
 
       <div className="grid gap-6 lg:grid-cols-[1.12fr_0.88fr]">
         <div className="space-y-6">
-          {/* Subscription & Billing Card */}
+          {/* Free Unlimited Studio Card */}
           <div className="glass-panel space-y-5 rounded-3xl p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[var(--accent)]">
-                    Subscription &amp; Billing
+                    Studio Access
                   </span>
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", badge.tone)}>
-                    {badge.label}
+                  <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    100% Free Forever
                   </span>
-                  {billing.mode === "test" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent)]">
-                      <FlaskConical className="h-3 w-3" />
-                      Test Mode
-                    </span>
-                  )}
                 </div>
                 <p className="font-editorial text-2xl font-semibold text-[var(--text)]">
-                  {PLAN_TIERS[billing.plan_tier].name}
-                  <span className="ml-2 text-base font-normal text-[var(--muted)]">
-                    {billing.billing_cycle === "annual"
-                      ? PLAN_TIERS[billing.plan_tier].annualPrice
-                      : PLAN_TIERS[billing.plan_tier].price}
-                  </span>
+                  Free Unlimited Atelier
                 </p>
-                {periodEndFormatted && (
-                  <p className="text-xs text-[var(--muted)]">
-                    {billing.cancel_at_period_end ? "Access ends on" : "Renews on"} {periodEndFormatted}
-                  </p>
-                )}
-              </div>
-
-              {billing.has_customer && isOwner && (
-                <button
-                  type="button"
-                  disabled={openingPortal}
-                  onClick={openBillingPortal}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-solid)] px-3.5 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-60"
-                >
-                  {openingPortal ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <ExternalLink className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  )}
-                  Manage Billing
-                </button>
-              )}
-            </div>
-
-            {syncingBilling && (
-              <div className="flex items-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3 text-xs font-semibold text-[var(--accent)]">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Syncing your Stripe Checkout session...
-              </div>
-            )}
-
-            {!billing.configured && (
-              <div className="rounded-2xl border border-[var(--accent)]/35 bg-[var(--accent-soft)]/50 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <strong className="text-[var(--text)]">Stripe Sandbox Keys Not Added Yet.</strong>{" "}
-                Add <code className="rounded bg-[var(--surface-solid)] px-1">STRIPE_SECRET_KEY</code>,{" "}
-                <code className="rounded bg-[var(--surface-solid)] px-1">STRIPE_WEBHOOK_SECRET</code>, and the 4{" "}
-                <code className="rounded bg-[var(--surface-solid)] px-1">STRIPE_PRICE_*</code> env vars in Vercel to turn on live Test Mode checkouts.
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                Upgrade or compare plans
-              </span>
-              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
-                {(["monthly", "annual"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setCycle(m)}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition",
-                      cycle === m
-                        ? "bg-[var(--surface-solid)] text-[var(--text)] shadow-xs"
-                        : "text-[var(--muted)]"
-                    )}
-                  >
-                    {m === "annual" ? "Annual -20%" : "Monthly"}
-                  </button>
-                ))}
+                <p className="text-xs text-[var(--muted)]">
+                  No subscriptions, no paywalls, and no watermarks.
+                </p>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              {(Object.keys(PLAN_TIERS) as PlanTierKey[]).map((key) => {
-                const tier = PLAN_TIERS[key];
-                const active = billing.plan_tier === key;
-                const isPaid = key === "pro" || key === "team";
-
-                return (
-                  <div
-                    key={key}
-                    className={cn(
-                      "flex flex-col justify-between gap-3 rounded-2xl border p-3.5",
-                      active
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]/70 ring-1 ring-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--surface-solid)]"
-                    )}
-                  >
-                    <div>
-                      <strong className="text-sm font-bold text-[var(--text)]">{tier.name}</strong>
-                      <p className="font-editorial mt-1 text-xl font-semibold text-[var(--accent)]">
-                        {cycle === "annual" ? tier.annualPrice : tier.price}
-                      </p>
-                      <p className="mt-1 text-[11px] text-[var(--muted)]">
-                        {tier.max_projects} cards · {tier.max_members} seats
-                      </p>
-                    </div>
-
-                    {active ? (
-                      <span className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--surface-solid)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--sage)]">
-                        <Check className="h-3.5 w-3.5" />
-                        Current
-                      </span>
-                    ) : isPaid ? (
-                      <button
-                        type="button"
-                        disabled={!isOwner || !billing.configured || checkoutTier !== null}
-                        onClick={() => startCheckout(key)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-55"
-                      >
-                        {checkoutTier === key ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <CreditCard className="h-3 w-3" />
-                        )}
-                        {billing.has_customer && billing.subscription_status === "active"
-                          ? "Switch Plan"
-                          : "Upgrade"}
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center justify-center rounded-xl bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--muted)]">
-                        Free Base
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
               {[
-                { label: "Designs Used", val: usage.projects, max: usage.max_projects },
-                { label: "Custom Templates", val: usage.templates, max: usage.max_templates },
-                { label: "Storage (MB)", val: usage.storage_mb, max: usage.max_storage_mb },
-              ].map((row) => {
-                const pct = row.max ? Math.min(100, (row.val / row.max) * 100) : 0;
-                return (
-                  <div key={row.label} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-[var(--text-secondary)]">{row.label}</span>
-                      <span className="text-[var(--text)]">
-                        {row.val} / {row.max}
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                { label: "Saved Designs", val: `${usage.projects} (Unlimited)` },
+                { label: "Custom Templates", val: `${usage.templates} (Unlimited)` },
+                { label: "Storage Used", val: `${usage.storage_mb} MB` },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-3.5"
+                >
+                  <p className="text-[11px] font-semibold text-[var(--muted)]">{row.label}</p>
+                  <p className="mt-1 text-sm font-bold text-[var(--text)]">{row.val}</p>
+                </div>
+              ))}
             </div>
 
             <p className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">

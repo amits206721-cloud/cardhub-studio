@@ -169,10 +169,6 @@ export async function addMemberByEmail(
     });
   }
 
-  if (usage.members >= usage.max_members) {
-    throw new HttpError(400, `Workspace member limit (${usage.max_members}) reached for your plan.`);
-  }
-
   return prisma.workspaceMember.create({
     data: {
       workspaceId: workspace.id,

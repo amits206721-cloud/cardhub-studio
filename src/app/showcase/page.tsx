@@ -6,17 +6,27 @@ import { ShowcaseGalleryClient } from "@/components/site/ShowcaseGalleryClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function ShowcasePage() {
-  const [user, templatesRaw] = await Promise.all([
+export default async function ShowcasePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; q?: string }>;
+}) {
+  const [user, templatesRaw, params] = await Promise.all([
     getSessionUser(),
     listTemplates({ workspaceId: null }),
+    searchParams,
   ]);
   const userDto = user ? toUserDTO(user) : null;
   const templates = templatesRaw.map((t) => toTemplateDTO(t, false));
 
   return (
     <SiteShell currentUser={userDto}>
-      <ShowcaseGalleryClient templates={templates} currentUser={userDto} />
+      <ShowcaseGalleryClient
+        templates={templates}
+        currentUser={userDto}
+        initialCategory={params.category || "all"}
+        initialQuery={params.q || ""}
+      />
     </SiteShell>
   );
 }
